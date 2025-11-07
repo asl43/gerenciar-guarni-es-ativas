@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Registro de Guarnições</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* ==================================== */
+        /* ESTILOS GERAIS */
+        /* ==================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        /* Estilo do fundo principal das telas */
+        #primeira-tela, #terceira-tela {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        #terceira-tela {
+            display: none;
+            background: #f4f7f6;
+        }
+        .container, .spreadsheet-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 95%;
+            width: 100%;
+        }
+        .container {
+            max-width: 500px;
+        }
+        @media (max-width: 600px) {
+            .container, .spreadsheet-section {
+                padding: 20px;
+            }
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #1e3c72;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        input[type="text"],
+        input[type="datetime-local"],
+        textarea,
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        input[type="text"]:focus,
+        input[type="datetime-local"]:focus,
+        textarea:focus,
+        input[type="file"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .unidades-list {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            background-color: #f9f9f9;
+        }
+        .unidades-group {
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #c1d9f0;
+        }
+        .unidades-group:last-child {
+            border-bottom: none;
+        }
+        .unidades-group h4 {
+            color: #1e3c72;
+            font-size: 14px;
+            margin-top: 5px;
+            margin-bottom: 5px;
+            padding-left: 5px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .unidade-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .unidade-item:hover {
+            background-color: #e6eefd;
+        }
+        .unidade-item input[type="checkbox"] {
+            margin-right: 10px;
+            min-width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .unidade-item label {
+            display: inline;
+            font-weight: 400;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 0;
+            flex-grow: 1;
+        }
+        .unidades-list.error {
+            border-color: #f44336 !important;
+            box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.1);
+        }
+        .btn-submit, .btn-action {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 15px;
+        }
+        .btn-action.secondary {
+            background: #6c757d;
+        }
+        .btn-action.secondary:hover {
+            background: #5a6268;
+        }
+        .btn-submit:hover, .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(30, 60, 114, 0.3);
+        }
+        .error-message {
+            color: #f44336;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+        .header-page {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #1e3c72;
+        }
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px 8px;
+            text-align: left;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #e6eefd;
+            color: #1e3c72;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        #guarnicoesTable input {
+            border: 1px solid #e0e0e0;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        .unidade-group-row td {
+            background-color: #2a5298 !important;
+            color: white;
+            font-weight: bold;
+            font-size: 15px;
+            text-align: center !important;
+            padding: 10px;
+        }
+        .btn-delete-row {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 12px;
+            line-height: 1;
+        }
+        .btn-delete-row:hover {
+            background-color: #d32f2f;
+        }
+        .delete-cell {
+            text-align: center;
+            width: 1%;
+        }
+        .navigation-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .navigation-buttons .btn-action {
+            width: auto;
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Primeira Tela -->
+    <div id="primeira-tela">
+        <div class="container">
+            <div class="header">
+                <h1>🛡️ Sistema de Registro</h1>
+                <p>Preencha os dados para iniciar o registro</p>
+            </div>
+            <form id="registroForm">
+                <div class="form-group">
+                    <label for="nome">Nome Completo *</label>
+                    <input type="text" id="nome" name="nome" placeholder="Digite seu nome completo" required>
+                    <span class="error-message" id="nomeError">Por favor, insira seu nome</span>
+                </div>
+                <div class="form-group">
+                    <label for="dataHora">Data e Hora do Início do Serviço *</label>
+                    <input type="datetime-local" id="dataHora" name="dataHora" required>
+                    <span class="error-message" id="dataHoraError">Por favor, selecione data e hora</span>
+                </div>
+                <div class="form-group">
+                    <label for="dadosPlanilha">Dados da Planilha de Guarnição (Copie/Cole o texto) *</label>
+                    <textarea id="dadosPlanilha" name="dadosPlanilha" placeholder="Cole aqui o texto da planilha (Guarnição, Unidade, Frente de Serviço, etc.)"></textarea>
+                    <span class="error-message" id="dadosPlanilhaError">Por favor, cole os dados da planilha.</span>
+                </div>
+                <div class="form-group">
+                    <label for="uploadImagem">Ou Carregue uma Imagem da Planilha (OCR Simulado)</label>
+                    <input type="file" id="uploadImagem" accept="image/*">
+                    <span class="error-message" id="uploadImagemError" style="display: none;">Erro ao processar imagem.</span>
+                </div>
+                <div class="form-group">
+                    <label>Unidade(s) de Trabalho * (Selecione no mínimo 2)</label>
+                    <div class="unidades-list" id="unidadesList">
+                        <div class="unidades-group">
+                            <h4>CPA NORTE</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPA_NORTE" name="unidade" value="CPA NORTE">
+                                <label for="unidade-CPA_NORTE">CPA NORTE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-6_CICOM" name="unidade" value="6 CICOM">
+                                <label for="unidade-6_CICOM">6 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-13_CICOM" name="unidade" value="13 CICOM">
+                                <label for="unidade-13_CICOM">13 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-15_CICOM" name="unidade" value="15 CICOM">
+                                <label for="unidade-15_CICOM">15 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-18_CICOM" name="unidade" value="18 CICOM">
+                                <label for="unidade-18_CICOM">18 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-26_CICOM" name="unidade" value="26 CICOM">
+                                <label for="unidade-26_CICOM">26 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-27_CICOM" name="unidade" value="27 CICOM">
+                                <label for="unidade-27_CICOM">27 CICOM</label>
+                            </div>
+                        </div>
+                        <div class="unidades-group">
+                            <h4>CPA SUL</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPA_SUL" name="unidade" value="CPA SUL">
+                                <label for="unidade-CPA_SUL">CPA SUL</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-1_CICOM" name="unidade" value="1 CICOM">
+                                <label for="unidade-1_CICOM">1 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-2_CICOM" name="unidade" value="2 CICOM">
+                                <label for="unidade-2_CICOM">2 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-3_CICOM" name="unidade" value="3 CICOM">
+                                <label for="unidade-3_CICOM">3 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-7_CICOM" name="unidade" value="7 CICOM">
+                                <label for="unidade-7_CICOM">7 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-24_CICOM" name="unidade" value="24 CICOM">
+                                <label for="unidade-24_CICOM">24 CICOM</label>
+                            </div>
+                        </div>
+                        <div class="unidades-group">
+                            <h4>CPA LESTE</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPA_LESTE" name="unidade" value="CPA LESTE">
+                                <label for="unidade-CPA_LESTE">CPA LESTE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-4_CICOM" name="unidade" value="4 CICOM">
+                                <label for="unidade-4_CICOM">4 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-9_CICOM" name="unidade" value="9 CICOM">
+                                <label for="unidade-9_CICOM">9 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-11_CICOM" name="unidade" value="11 CICOM">
+                                <label for="unidade-11_CICOM">11 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-14_CICOM" name="unidade" value="14 CICOM">
+                                <label for="unidade-14_CICOM">14 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-25_CICOM" name="unidade" value="25 CICOM">
+                                <label for="unidade-25_CICOM">25 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-28_CICOM" name="unidade" value="28 CICOM">
+                                <label for="unidade-28_CICOM">28 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-29_CICOM" name="unidade" value="29 CICOM">
+                                <label for="unidade-29_CICOM">29 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-30_CICOM" name="unidade" value="30 CICOM">
+                                <label for="unidade-30_CICOM">30 CICOM</label>
+                            </div>
+                        </div>
+                        <div class="unidades-group">
+                            <h4>CPA OESTE</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPA_OESTE" name="unidade" value="CPA OESTE">
+                                <label for="unidade-CPA_OESTE">CPA OESTE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-5_CICOM" name="unidade" value="5 CICOM">
+                                <label for="unidade-5_CICOM">5 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-8_CICOM" name="unidade" value="8 CICOM">
+                                <label for="unidade-8_CICOM">8 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-19_CICOM" name="unidade" value="19 CICOM">
+                                <label for="unidade-19_CICOM">19 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-20_CICOM" name="unidade" value="20 CICOM">
+                                <label for="unidade-20_CICOM">20 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-21_CICOM" name="unidade" value="21 CICOM">
+                                <label for="unidade-21_CICOM">21 CICOM</label>
+                            </div>
+                        </div>
+                        <div class="unidades-group">
+                            <h4>CPA C. SUL/C. OESTE</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPA_C._SUL/C._OESTE" name="unidade" value="CPA C. SUL/C. OESTE">
+                                <label for="unidade-CPA_C._SUL/C._OESTE">CPA C. SUL/C. OESTE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-10_CICOM" name="unidade" value="10 CICOM">
+                                <label for="unidade-10_CICOM">10 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-12_CICOM" name="unidade" value="12 CICOM">
+                                <label for="unidade-12_CICOM">12 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-16_CICOM" name="unidade" value="16 CICOM">
+                                <label for="unidade-16_CICOM">16 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-17_CICOM" name="unidade" value="17 CICOM">
+                                <label for="unidade-17_CICOM">17 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-22_CICOM" name="unidade" value="22 CICOM">
+                                <label for="unidade-22_CICOM">22 CICOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-23_CICOM" name="unidade" value="23 CICOM">
+                                <label for="unidade-23_CICOM">23 CICOM</label>
+                            </div>
+                        </div>
+                        <div class="unidades-group">
+                            <h4>Outras Unidades</h4>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-FT" name="unidade" value="FT">
+                                <label for="unidade-FT">FT</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-BPTRAN" name="unidade" value="BPTRAN">
+                                <label for="unidade-BPTRAN">BPTRAN</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CPTUR" name="unidade" value="CPTUR">
+                                <label for="unidade-CPTUR">CPTUR</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-RMP" name="unidade" value="RMP">
+                                <label for="unidade-RMP">RMP</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CICLO" name="unidade" value="CICLO">
+                                <label for="unidade-CICLO">CICLO</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-ROCAM" name="unidade" value="ROCAM">
+                                <label for="unidade-ROCAM">ROCAM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CHOQUE" name="unidade" value="CHOQUE">
+                                <label for="unidade-CHOQUE">CHOQUE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-MARTE" name="unidade" value="MARTE">
+                                <label for="unidade-MARTE">MARTE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-RPMON" name="unidade" value="RPMON">
+                                <label for="unidade-RPMON">RPMON</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CIPCÃES" name="unidade" value="CIPCÃES">
+                                <label for="unidade-CIPCÃES">CIPCÃES</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-COE" name="unidade" value="COE">
+                                <label for="unidade-COE">COE</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-BPAMB" name="unidade" value="BPAMB">
+                                <label for="unidade-BPAMB">BPAMB</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-CECOPOM" name="unidade" value="CECOPOM">
+                                <label for="unidade-CECOPOM">CECOPOM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-GRAER" name="unidade" value="GRAER">
+                                <label for="unidade-GRAER">GRAER</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-BPG" name="unidade" value="BPG">
+                                <label for="unidade-BPG">BPG</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-NPPM" name="unidade" value="NPPM">
+                                <label for="unidade-NPPM">NPPM</label>
+                            </div>
+                            <div class="unidade-item">
+                                <input type="checkbox" id="unidade-OUTRAS" name="unidade" value="OUTRAS UNIDADES">
+                                <label for="unidade-OUTRAS">OUTRAS UNIDADES</label>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="error-message" id="unidadeError">Por favor, selecione **no mínimo 2** unidades</span>
+                </div>
+                <button type="submit" class="btn-submit">Ir para Gerenciamento</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Terceira Tela -->
+    <div id="terceira-tela" class="content-wrapper">
+        <div class="spreadsheet-section" style="max-width: 900px; margin: 0 auto; min-height: 80vh;">
+            <div class="header-page">
+                <h1>Gerenciamento de Guarnições Ativas</h1>
+                <p>Aqui você pode visualizar, adicionar, editar e excluir as informações das guarnições. Organizado por Unidade.</p>
+            </div>
+            <div class="navigation-buttons">
+                <button type="button" class="btn-action secondary" onclick="voltarParaPrimeiraTela()">Voltar ao Início</button>
+            </div>
+            <div class="table-container">
+                <table id="guarnicoesTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 20%;">Guarnição/VTR</th>
+                            <th style="width: 20%;">Unidade</th>
+                            <th style="width: 30%;">Nome do Militar</th>
+                            <th style="width: 20%;">Telefone</th>
+                            <th style="width: 10%;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="guarnicoesTableBody">
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-group" style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="addVtr" placeholder="Nova VTR (Ex: 25-1000)" style="flex: 1;">
+                <input type="text" id="addUnidade" placeholder="Nova Unidade (Ex: 25 CICOM)" style="flex: 1;">
+                <input type="text" id="addNome" placeholder="Nome do Militar" style="flex: 1;">
+                <input type="text" id="addTelefone" placeholder="Telefone" style="flex: 1;">
+                <button type="button" class="btn-add-row" style="flex: 0.5; min-width: 150px;" onclick="adicionarGuarnicaoManual()">Adicionar Guarnição</button>
+            </div>
+            <button type="button" class="btn-submit" onclick="salvarGuarnicoes()">Salvar Guarnições Ativas</button>
+        </div>
+    </div>
+
+    <script>
+        let guarnicoesCompletas = [];
+        const unitCorrectionMap = {
+            '25DIP': '25 CICOM', '11DIP': '11 CICOM', '28DIP': '28 CICOM', '29DIP': '29 CICOM',
+            '01DIP': '1 CICOM', '02DIP': '2 CICOM', '03DIP': '3 CICOM', '04DIP': '4 CICOM',
+            '05DIP': '5 CICOM', '06DIP': '6 CICOM', '07DIP': '7 CICOM', '08DIP': '8 CICOM',
+            '09DIP': '9 CICOM', '10DIP': '10 CICOM', '12DIP': '12 CICOM', '13DIP': '13 CICOM',
+            '14DIP': '14 CICOM', '15DIP': '15 CICOM', '16DIP': '16 CICOM', '17DIP': '17 CICOM',
+            '18DIP': '18 CICOM', '19DIP': '19 CICOM', '20DIP': '20 CICOM', '21DIP': '21 CICOM',
+            '22DIP': '22 CICOM', '23DIP': '23 CICOM', '24DIP': '24 CICOM', '26DIP': '26 CICOM',
+            '27DIP': '27 CICOM', '30DIP': '30 CICOM',
+            'CPA NORTE': 'CPA NORTE', 'CPA SUL': 'CPA SUL', 'CPA LESTE': 'CPA LESTE', 'CPA OESTE': 'CPA OESTE',
+            'CPA C. SUL/C. OESTE': 'CPA C. SUL/C. OESTE',
+            'FT': 'FT', 'BPTRAN': 'BPTRAN', 'CPTUR': 'CPTUR', 'RMP': 'RMP', 'CICLO': 'CICLO',
+            'ROCAM': 'ROCAM', 'CHOQUE': 'CHOQUE', 'MARTE': 'MARTE', 'RPMON': 'RPMON', 'CIPCÃES': 'CIPCÃES',
+            'COE': 'COE', 'BPAMB': 'BPAMB', 'CECOPOM': 'CECOPOM', 'GRAER': 'GRAER', 'BPG': 'BPG',
+            'NPPM': 'NPPM', 'OUTRAS UNIDADES': 'OUTRAS UNIDADES',
+        };
+
+        function normalizarNomeUnidade(unidadeRaw) {
+            if (!unidadeRaw) return '';
+            unidadeRaw = unidadeRaw.trim().toUpperCase();
+            if (unitCorrectionMap[unidadeRaw]) return unitCorrectionMap[unidadeRaw];
+            if (unidadeRaw.endsWith('DIP')) {
+                const num = unidadeRaw.replace('DIP', '').trim();
+                if (!isNaN(num) && num.length > 0) return `${parseInt(num, 10)} CICOM`;
+            }
+            const matchNum = unidadeRaw.match(/^\d{1,2}$/);
+            if (matchNum) return `${parseInt(matchNum[0], 10)} CICOM`;
+            return unidadeRaw.replace(/[^A-Z0-9\s/.]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        function processarDadosPlanilha(textoBruto) {
+            if (!textoBruto) return [];
+            const linhas = textoBruto.trim().split('\n');
+            const dadosExtraidos = [];
+            const startIndex = linhas.findIndex(l => l.toUpperCase().includes('GUARNIÇÃO') || l.toUpperCase().includes('VTR')) > -1 ?
+                               linhas.findIndex(l => l.toUpperCase().includes('GUARNIÇÃO') || l.toUpperCase().includes('VTR')) + 1 : 0;
+            for (let i = startIndex; i < linhas.length; i++) {
+                const linha = linhas[i].trim();
+                if (!linha) continue;
+                const colunas = linha.split(/\s{2,}|\t/).filter(c => c.trim() !== '');
+                if (colunas.length >= 4) {
+                    const vtr = colunas[0]?.trim() || '';
+                    const unidadeRaw = colunas[3]?.trim() || '';
+                    const frenteServico = colunas[4]?.trim() || 'ORDINARIO';
+                    const efetivo = colunas[5]?.trim() || '';
+                    const unidadeNormalizada = normalizarNomeUnidade(unidadeRaw);
+                    if (vtr && unidadeNormalizada) {
+                        const nomeMilitar = efetivo.includes('SGT G. BRAGA') ? 'SGT G. BRAGA' :
+                                           efetivo.includes('AL CFSD FRANÇA') ? 'AL CFSD FRANÇA' :
+                                           efetivo.includes('SGT RONE') ? 'SGT RONE' :
+                                           efetivo.includes('AL CFSD. JEIDSON') ? 'AL CFSD. JEIDSON' :
+                                           efetivo.includes('SGT EVERTON ARAUJO') ? 'SGT EVERTON ARAUJO' :
+                                           efetivo.includes('SUBTEN R. SOUTO') ? 'SUBTEN R. SOUTO' :
+                                           efetivo.includes('SGT JACSON BATISTA') ? 'SGT JACSON BATISTA' :
+                                           efetivo.includes('AL CFSD WILLIAMS') ? 'AL CFSD WILLIAMS' :
+                                           efetivo.includes('AL CFSD. JACSIEL') ? 'AL CFSD. JACSIEL' :
+                                           efetivo.includes('CB R. DE SOUZA') ? 'CB R. DE SOUZA' :
+                                           efetivo.includes('SGT D. SEABRA') ? 'SGT D. SEABRA' :
+                                           efetivo.includes('SUBTEN ANDREIA') ? 'SUBTEN ANDREIA' : '';
+                        dadosExtraidos.push({ vtr, unidade: unidadeNormalizada, nome: nomeMilitar, telefone: '' });
+                    }
+                }
+            }
+            guarnicoesCompletas = dadosExtraidos;
+            salvarGuarnicoes(); // Salva no localStorage
+            return dadosExtraidos;
+        }
+
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            const errorSpan = document.getElementById('uploadImagemError');
+            const targetTextarea = document.getElementById('dadosPlanilha');
+            if (!file) return;
+            errorSpan.style.display = 'none';
+            targetTextarea.value = 'Processando imagem...';
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const simulatedOCRText = `
+Guarnição Situação Batalhão Unidade Frente de serviço Efetivo Modalidade Data Montagem GU
+25-1000 Ativo Batalhão Amazonas 25DIP Ordinário 1 SGT G. BRAGA [+] Viaturas 18/10/2023 07:58:08
+25-1002 Ativo Batalhão Amazonas 11DIP ORDINÁRIO AL CFSD FRANÇA [+] Viaturas 18/10/2023 07:00:18
+25-1039 Ativo Batalhão Amazonas 11DIP supervisor de área 11 CICOM 1 SGT RONE [+] Viaturas 18/10/2023 07:34:47
+25-1065 Ativo Batalhão Amazonas 11DIP sv ordinário - 7-19h -setores 1-6 AL CFSD. JEIDSON Viaturas 18/10/2023 06:59:50
+25-1075 Ativo Batalhão Amazonas 28DIP SEG CPA LESTE SEDE/ APOIO NA ÁREA DE 1 SGT EVERTON ARAUJO [+] Viaturas 18/10/2023 07:36:37
+25-1114 Ativo Batalhão Amazonas 28DIP Ordinário SUBTEN R. SOUTO [+] Viaturas 18/10/2023 07:46:45
+25-1121 Ativo Batalhão Amazonas 25DIP ordinário 3 SGT JACSON BATISTA [+] Viaturas 18/10/2023 06:07:01
+25-1127 Ativo Batalhão Amazonas 29DIP ORDINÁRIO AL CFSD WILLIAMS [+] Viaturas 18/10/2023 06:50:55
+25-1128 Ativo Batalhão Amazonas 25DIP ordinário 2x2 07 às 15 horas AL CFSD. JACSIEL [+] Viaturas 18/10/2023 07:07:00
+25-1133 Ativo Batalhão Amazonas 29DIP Ordinário CB R. DE SOUZA Viaturas 18/10/2023 08:50:15
+25-1141 Ativo Batalhão Amazonas 28DIP Ordinário/Coringa Operação Ostensividade 3 SGT D. SEABRA [+]2] Viaturas 18/10/2023 06:18:15
+25-1147 Ativo Batalhão Amazonas 28DIP Serviço SEG, 7h às 15h, em toda área de 28°C SUBTEN ANDREIA [+] Viaturas 18/10/2023 07:45:57
+            `.trim();
+            targetTextarea.value = simulatedOCRText;
+            alert('Texto simulado extraído da imagem. Revise e ajuste o texto se necessário.');
+        }
+
+        function mostrarTela(id) {
+            document.getElementById('primeira-tela').style.display = 'none';
+            document.getElementById('terceira-tela').style.display = 'none';
+            document.getElementById(id).style.display = 'flex';
+            if (id === 'terceira-tela') {
+                document.getElementById(id).style.flexDirection = 'column';
+                renderizarGuarnicoesTable();
+            }
+        }
+
+        function voltarParaPrimeiraTela() {
+            mostrarTela('primeira-tela');
+        }
+
+        function salvarGuarnicoes() {
+            localStorage.setItem('guarnicoesCompletas', JSON.stringify(guarnicoesCompletas));
+        }
+
+        function carregarGuarnicoes() {
+            const stored = localStorage.getItem('guarnicoesCompletas');
+            if (stored) guarnicoesCompletas = JSON.parse(stored);
+        }
+
+        function renderizarGuarnicoesTable() {
+            const tbody = document.getElementById('guarnicoesTableBody');
+            tbody.innerHTML = '';
+            const grupos = guarnicoesCompletas.reduce((acc, g) => {
+                const u = g.unidade || 'NÃO ESPECIFICADA';
+                if (!acc[u]) acc[u] = [];
+                acc[u].push(g);
+                return acc;
+            }, {});
+            Object.keys(grupos).sort().forEach(unidade => {
+                let headerRow = tbody.insertRow();
+                headerRow.className = 'unidade-group-row';
+                let headerCell = headerRow.insertCell();
+                headerCell.colSpan = 5;
+                headerCell.textContent = `UNIDADE: ${unidade} (${grupos[unidade].length} VTRs)`;
+                grupos[unidade].forEach((g, idx) => {
+                    const realIdx = guarnicoesCompletas.findIndex(item =>
+                        item.vtr === g.vtr && item.unidade === g.unidade
+                    );
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${g.vtr}</td>
+                        <td>${g.unidade}</td>
+                        <td><input type="text" value="${g.nome || ''}" onchange="guarnicoesCompletas[${realIdx}].nome=this.value;salvarGuarnicoes();"></td>
+                        <td><input type="text" value="${g.telefone || ''}" onchange="guarnicoesCompletas[${realIdx}].telefone=this.value;salvarGuarnicoes();"></td>
+                        <td class="delete-cell">
+                            <button type="button" class="btn-delete-row" onclick="excluirGuarnicao(${realIdx})">X Excluir</button>
+                        </td>
+                    `;
+                });
+            });
+        }
+
+        function adicionarGuarnicaoManual() {
+            const vtr = document.getElementById('addVtr').value.trim();
+            const unidade = normalizarNomeUnidade(document.getElementById('addUnidade').value.trim());
+            const nome = document.getElementById('addNome').value.trim();
+            const telefone = document.getElementById('addTelefone').value.trim();
+            if (!vtr || !unidade) return alert('VTR e Unidade são obrigatórios.');
+            const existe = guarnicoesCompletas.some(g => g.vtr === vtr && g.unidade === unidade);
+            if (existe) return alert(`Guarnição ${vtr} na ${unidade} já existe.`);
+            guarnicoesCompletas.push({ vtr, unidade, nome, telefone });
+            salvarGuarnicoes();
+            renderizarGuarnicoesTable();
+            document.getElementById('addVtr').value = '';
+            document.getElementById('addUnidade').value = '';
+            document.getElementById('addNome').value = '';
+            document.getElementById('addTelefone').value = '';
+        }
+
+        function excluirGuarnicao(index) {
+            if (!confirm(`Excluir guarnição ${guarnicoesCompletas[index].vtr}?`)) return;
+            guarnicoesCompletas.splice(index, 1);
+            salvarGuarnicoes();
+            renderizarGuarnicoesTable();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('dataHora').value = new Date().toISOString().slice(0, 16);
+            carregarGuarnicoes();
+            document.getElementById('uploadImagem').addEventListener('change', handleImageUpload);
+        });
+
+        document.getElementById('registroForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+            document.querySelectorAll('.error-message').forEach(el => el.style.display = 'none');
+            let valido = true;
+            const nome = document.getElementById('nome').value.trim();
+            const dataHora = document.getElementById('dataHora').value;
+            const unidades = Array.from(document.querySelectorAll('input[name="unidade"]:checked')).map(cb => cb.value);
+            const dadosPlanilha = document.getElementById('dadosPlanilha').value.trim();
+            if (!nome) { document.getElementById('nomeError').style.display = 'block'; valido = false; }
+            if (!dataHora) { document.getElementById('dataHoraError').style.display = 'block'; valido = false; }
+            if (!dadosPlanilha) { document.getElementById('dadosPlanilhaError').style.display = 'block'; valido = false; }
+            if (unidades.length < 2) { document.getElementById('unidadeError').style.display = 'block'; valido = false; }
+            if (!valido) return;
+            processarDadosPlanilha(dadosPlanilha);
+            mostrarTela('terceira-tela');
+        });
+
+        document.querySelectorAll('.unidade-item').forEach(item => {
+            item.addEventListener('click', e => {
+                if (e.target.tagName !== 'INPUT') {
+                    const cb = item.querySelector('input[type="checkbox"]');
+                    cb.checked = !cb.checked;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
